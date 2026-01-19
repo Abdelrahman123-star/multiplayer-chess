@@ -1,0 +1,84 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+//  output   = "../generated/prisma"
+  output   = "../node_modules/.prisma/client"
+
+}
+
+datasource db {
+  provider = "postgresql"
+    url      = env("DATABASE_URL")
+
+}
+
+model User {
+  id         Int      @id @default(autoincrement())
+  username   String   @unique
+  email      String   @unique
+  password   String
+  role       Role     @default(USER)
+  eloRating  Int      @default(1200)
+  
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  whiteGames Game[] @relation("WhitePlayer")
+  blackGames Game[] @relation("BlackPlayer")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+model Game {
+  id            Int       @id @default(autoincrement())
+
+  whitePlayer   User?     @relation("WhitePlayer", fields: [whitePlayerId], references: [id])
+  whitePlayerId Int?
+
+  blackPlayer   User?     @relation("BlackPlayer", fields: [blackPlayerId], references: [id])
+  blackPlayerId Int?
+
+  status        GameStatus @default(WAITING)
+  winnerId      Int?
+  endReason     GameEndReason?
+
+  fen           String          @default("start")
+
+  moves         Move[]
+  createdAt     DateTime  @default(now())
+}
+
+
+enum GameStatus {
+  WAITING
+  ACTIVE
+  FINISHED
+}
+
+enum GameEndReason {
+  CHECKMATE
+  RESIGN
+  TIMEOUT
+  DRAW
+}
+
+
+model Move {
+  id         Int      @id @default(autoincrement())
+  game       Game     @relation(fields: [gameId], references: [id])
+  gameId     Int
+  moveNumber Int
+  from       String
+  to         String
+  notation   String
+  createdAt  DateTime @default(now())
+}
+
